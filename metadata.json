@@ -1,0 +1,6 @@
+{
+  "name": "TTS Studio",
+  "description": "Native Jetpack Compose text-to-speech studio with multi-speaker dialogue blocks, universal JSON auto-converter, voice library, and live model sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
