@@ -1,0 +1,2476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a73e8" />
+  <title>Gemini TTS Studio</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #1a73e8;
+      --primary-dark: #1557b0;
+      --primary-soft: #e8f0fe;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --ok-bg: #dcfce7;
+      --ok-text: #166534;
+      --warn-bg: #eff6ff;
+      --warn-border: #bfdbfe;
+      --warn-text: #1e40af;
+      --radius: 14px;
+      --nav-height: 64px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    body {
+      min-height: 100dvh;
+      padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 28px);
+    }
+
+    /* Minimal Slim Top Bar */
+    header.app-bar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+    }
+
+    .app-bar-inner {
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 30px;
+    }
+
+    .app-title {
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .status-pill {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+      font-weight: 600;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: none;
+    }
+
+    .status-pill.clickable { cursor: pointer; }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+
+    .status-pill.ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .status-pill.ok .status-dot { background: #16a34a; }
+
+    /* Main Container */
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 12px 14px;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Form Controls */
+    input, select, textarea, button {
+      font-family: inherit;
+      font-size: 14px;
+    }
+
+    input[type="password"],
+    input[type="text"],
+    input[type="url"],
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      min-height: 44px;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.12);
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 10px 14px;
+      min-height: 44px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: transform 0.08s, background 0.15s;
+    }
+
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .btn-primary:active:not(:disabled) { background: var(--primary-dark); }
+
+    .btn-soft {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: transparent;
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+
+    .btn-full { width: 100%; }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    .btn-xs {
+      min-height: 32px;
+      padding: 4px 9px;
+      font-size: 11px;
+      border-radius: 8px;
+    }
+
+    /* Segmented Mode Switcher */
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface-2);
+      padding: 3px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      padding: 9px 8px;
+      min-height: 40px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .segmented button.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Studio Speech Blocks */
+    .speech-block {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #fcfdff;
+    }
+
+    .block-top {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+
+    .turn-pill {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--surface-2);
+      padding: 6px 8px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    .style-input {
+      margin-bottom: 8px;
+      background: var(--surface-2) !important;
+      font-size: 13px;
+    }
+
+    .tag-scroller {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 6px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .tag-scroller::-webkit-scrollbar { display: none; }
+
+    .tag-chip {
+      border: 1px solid #bfdbfe;
+      background: #f0f7ff;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      min-height: 32px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    textarea.transcript-area {
+      min-height: 110px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    textarea.json-area {
+      min-height: 260px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-color: #1e293b;
+    }
+
+    /* Smart JSON Detection Strip */
+    .json-detect {
+      margin-bottom: 8px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 1.4;
+      display: none;
+      border: 1px solid var(--warn-border);
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      word-break: break-word;
+    }
+
+    .json-detect.show { display: block; }
+    .json-detect.ok {
+      background: var(--ok-bg);
+      border-color: #86efac;
+      color: var(--ok-text);
+    }
+    .json-detect.err {
+      background: var(--danger-soft);
+      border-color: #fecaca;
+      color: var(--danger);
+    }
+
+    .json-toolbar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .generate-wrap { margin-top: 12px; }
+
+    /* Audio Output */
+    .output-box {
+      background: linear-gradient(135deg, #eff6ff, #f0fdfa);
+      border: 1px solid #bfdbfe;
+    }
+
+    audio {
+      width: 100%;
+      margin: 6px 0 12px;
+      height: 44px;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Voices Tab */
+    .assign-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      background: var(--surface-2);
+      border-radius: 10px;
+    }
+
+    .assign-bar label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .voice-filters {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .voice-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .voice-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+    }
+
+    .voice-item.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .voice-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .voice-meta h4 {
+      margin: 0 0 3px 0;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      word-break: break-word;
+    }
+
+    .voice-meta p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .voice-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .badge.custom {
+      background: #ccfbf1;
+      color: #0f766e;
+    }
+
+    /* Settings Tab */
+    .form-field { margin-bottom: 12px; }
+    .form-field:last-child { margin-bottom: 0; }
+
+    .form-field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: var(--text);
+    }
+
+    .inline-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .key-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .key-wrap input { padding-right: 42px; }
+
+    .key-eye {
+      position: absolute;
+      right: 4px;
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      border-radius: 8px;
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .conn-detail {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .conn-detail.ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .range-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--primary);
+      min-height: 36px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text);
+      margin-top: 8px;
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .helper-text {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 6px 0 0;
+      line-height: 1.4;
+    }
+
+    .error-banner {
+      background: var(--danger-soft);
+      border: 1px solid #fecaca;
+      color: var(--danger);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      display: none;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      word-break: break-word;
+      line-height: 1.4;
+    }
+
+    .error-banner.show { display: flex; }
+
+    .error-close {
+      border: none;
+      background: transparent;
+      color: var(--danger);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 4px;
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 18px 10px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 14px);
+      transform: translateX(-50%) translateY(16px);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 60;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Fixed 3-Item Horizontal Bottom Navigation */
+    footer.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: calc(var(--nav-height) + env(safe-area-inset-bottom));
+      padding-bottom: env(safe-area-inset-bottom);
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      z-index: 40;
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .nav-btn svg {
+      width: 22px;
+      height: 22px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .nav-btn.active { color: var(--primary); }
+
+    /* Mobile Adjustments */
+    @media (max-width: 640px) {
+      input[type="password"],
+      input[type="text"],
+      input[type="url"],
+      select,
+      textarea {
+        font-size: 16px;
+      }
+
+      .block-top { grid-template-columns: 1fr auto; }
+      .block-top select { grid-column: 1 / -1; order: 3; }
+
+      .json-toolbar { grid-template-columns: repeat(2, 1fr); }
+      .voice-filters { grid-template-columns: 1fr; }
+
+      .voice-item {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .voice-actions { justify-content: flex-end; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Slim Global App Bar -->
+  <header class="app-bar">
+    <div class="app-bar-inner">
+      <div class="app-title" id="headerTitle">Studio</div>
+      <button type="button" id="apiStatus" class="status-pill clickable" onclick="switchTab('settings')" aria-label="Connection status, tap to open settings">
+        <span class="status-dot"></span>
+        <span id="apiStatusText">Not Connected</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <div id="errorBanner" class="error-banner" role="alert">
+      <span id="errorText"></span>
+      <button type="button" class="error-close" onclick="showError('')" aria-label="Dismiss error">×</button>
+    </div>
+
+    <!-- =================================================== -->
+    <!-- TAB 1: STUDIO (Transcript / Universal JSON + Audio)  -->
+    <!-- =================================================== -->
+    <section id="tab-studio" class="tab-panel active">
+      <div class="card">
+        <div class="segmented" role="tablist">
+          <button type="button" id="modeTranscriptBtn" class="active" onclick="switchInputMode('transcript')">Transcript Blocks</button>
+          <button type="button" id="modeJsonBtn" onclick="switchInputMode('json')">Raw JSON Payload</button>
+        </div>
+
+        <div id="transcriptPanel">
+          <div class="card-header">
+            <div class="card-title">Dialogue &amp; Direction</div>
+            <div class="header-actions">
+              <button type="button" class="btn btn-sm" onclick="loadSampleDialogue()">Demo 2-Spk</button>
+              <button type="button" class="btn btn-soft btn-sm" onclick="addSpeechBlock()">+ Speaker</button>
+            </div>
+          </div>
+
+          <div id="blocksContainer"></div>
+
+          <p class="helper-text">
+            Put tone/emotion in the style box. Tap chips to insert momentary tags like <code>&lt;gasp&gt;</code>, <code>&lt;laugh&gt;</code>, or <code>&lt;short pause&gt;</code>.
+          </p>
+        </div>
+
+        <div id="jsonPanel" style="display: none;">
+          <div class="card-header">
+            <div class="card-title">Smart JSON Input</div>
+            <span class="badge custom">Auto-Convert</span>
+          </div>
+
+          <div class="json-toolbar">
+            <button type="button" class="btn btn-soft btn-sm" onclick="syncJsonFromBlocks()">From Blocks</button>
+            <button type="button" class="btn btn-sm" onclick="convertJsonInPlace()">Convert TTS</button>
+            <button type="button" class="btn btn-sm" onclick="loadJsonIntoBlocks()">To Blocks</button>
+            <button type="button" class="btn btn-sm" onclick="formatRawJson()">Format</button>
+          </div>
+
+          <div id="jsonDetectBanner" class="json-detect"></div>
+
+          <textarea id="rawJsonInput" class="json-area" spellcheck="false" placeholder="Paste ANY JSON here — video/editing JSON, commentary JSON, OpenAI/ElevenLabs JSON, caption arrays, or Gemini v1beta JSON..." oninput="scheduleJsonInspect()"></textarea>
+
+          <p class="helper-text">
+            Accepts <strong>any JSON schema</strong> (including <code>commentary</code>, <code>fullScript</code>, <code>segments</code>, <code>captions</code>, <code>dialogue</code>, or native Gemini JSON). Automatically strips unrelated fields before sending.
+          </p>
+        </div>
+
+        <div class="generate-wrap">
+          <button type="button" class="btn btn-primary btn-full" id="generateBtn" onclick="generateSpeech()">▶ Generate Speech Audio</button>
+        </div>
+      </div>
+
+      <div class="card output-box">
+        <div class="card-header" style="margin-bottom: 4px;">
+          <div class="card-title">Generated Audio</div>
+          <span id="audioMeta" class="status-pill">Ready</span>
+        </div>
+
+        <audio id="audioPlayer" controls playsinline></audio>
+
+        <div class="action-row">
+          <button type="button" class="btn btn-primary" id="downloadBtn" onclick="downloadAudio()" disabled>⬇ Download WAV</button>
+          <button type="button" class="btn" onclick="copyCurrentPayload()">📋 Copy JSON</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================== -->
+    <!-- TAB 2: VOICES (Voice Library)                        -->
+    <!-- =================================================== -->
+    <section id="tab-voices" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Voice Library (<span id="voiceCount">0</span>)</div>
+          <button type="button" class="btn btn-soft btn-sm" id="refreshVoicesBtn" onclick="fetchLiveVoices(false)">↻ Refresh</button>
+        </div>
+
+        <div class="assign-bar">
+          <label for="targetSpeakerSelect">Assign to:</label>
+          <select id="targetSpeakerSelect"></select>
+        </div>
+
+        <div class="voice-filters">
+          <input type="text" id="voiceSearch" placeholder="Search voice, accent, style..." oninput="renderVoiceList()" />
+          <select id="voiceTypeFilter" onchange="renderVoiceList()">
+            <option value="ALL">All Voice Types</option>
+            <option value="PREBUILT">Prebuilt Studio Voices</option>
+            <option value="CUSTOM">My Custom / Designed Voices</option>
+          </select>
+        </div>
+
+        <div id="voiceList" class="voice-list"></div>
+      </div>
+    </section>
+
+    <!-- =================================================== -->
+    <!-- TAB 3: SETTINGS (API Key, Fetch, Model & Audio Cfg)  -->
+    <!-- =================================================== -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">API Connection</div>
+        </div>
+
+        <div class="form-field">
+          <label for="apiKeyInput">Gemini API Key</label>
+          <div class="inline-row">
+            <div class="key-wrap">
+              <input type="password" id="apiKeyInput" placeholder="Paste Gemini API Key (AIza...)" autocomplete="off" spellcheck="false" />
+              <button type="button" class="key-eye" id="toggleKeyVisBtn" onclick="toggleKeyVisibility()" aria-label="Show or hide API key">👁</button>
+            </div>
+            <button type="button" class="btn btn-primary" id="connectBtn" onclick="fetchAllLive()">Fetch Live</button>
+          </div>
+          <div id="settingsConnDetail" class="conn-detail">Not connected yet. Enter your API key and tap Fetch Live.</div>
+        </div>
+
+        <div class="form-field">
+          <label for="apiBaseInput">API Endpoint Base URL</label>
+          <input type="url" id="apiBaseInput" value="https://generativelanguage.googleapis.com/v1beta" />
+          <p class="helper-text">Gemini Dedicated TTS requires <code>v1beta</code>.</p>
+        </div>
+
+        <label class="checkbox-row" style="margin-bottom: 12px;">
+          <input type="checkbox" id="rememberKeyToggle" checked onchange="onRememberKeyChange()" />
+          <span>Save API key in this browser's local storage</span>
+        </label>
+
+        <button type="button" class="btn btn-danger btn-full" onclick="clearSavedKey()">Clear Saved API Key</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Model Selection</div>
+        </div>
+
+        <div class="form-field">
+          <label for="modelSelect">Active TTS Model</label>
+          <div class="inline-row">
+            <select id="modelSelect" onchange="onModelChange()">
+              <option value="gemini-3.8-flash-tts">gemini-3.8-flash-tts (Default)</option>
+              <option value="gemini-3.8-flash-lite-tts">gemini-3.8-flash-lite-tts</option>
+              <option value="gemini-3.1-flash-tts-preview">gemini-3.1-flash-tts-preview</option>
+              <option value="gemini-2.5-flash-preview-tts">gemini-2.5-flash-preview-tts</option>
+              <option value="gemini-2.5-pro-preview-tts">gemini-2.5-pro-preview-tts</option>
+            </select>
+            <button type="button" class="btn btn-soft" onclick="fetchLiveModels(false)" title="Refresh TTS Models">↻ Models</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Speech &amp; Audio Configuration</div>
+        </div>
+
+        <div class="form-field">
+          <label for="languageCode">Language Code (BCP-47 Optional)</label>
+          <select id="languageCode">
+            <option value="">Auto-Detect Language (Recommended)</option>
+            <option value="en-US">English (US) - en-US</option>
+            <option value="en-IN">English (India) - en-IN</option>
+            <option value="ml-IN">Malayalam (India) - ml-IN</option>
+            <option value="hi-IN">Hindi (India) - hi-IN</option>
+            <option value="ta-IN">Tamil (India) - ta-IN</option>
+            <option value="te-IN">Telugu (India) - te-IN</option>
+            <option value="kn-IN">Kannada (India) - kn-IN</option>
+            <option value="es-ES">Spanish - es-ES</option>
+            <option value="fr-FR">French - fr-FR</option>
+            <option value="ja-JP">Japanese - ja-JP</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="audioEncoding">Output Audio Encoding</label>
+          <select id="audioEncoding">
+            <option value="LINEAR16">WAV / LINEAR16 (24 kHz Default)</option>
+            <option value="MULAW">MULAW (Telephony 8 kHz)</option>
+            <option value="ALAW">ALAW (Telephony 8 kHz)</option>
+          </select>
+          <p class="helper-text">
+            Unary Gemini 3.8 requests return WAV. MULAW/ALAW are decoded to playable WAV in the browser player.
+          </p>
+        </div>
+
+        <div class="form-field">
+          <label for="temperatureRange">Temperature (<span id="tempValue">1.0</span>)</label>
+          <div class="range-row">
+            <input type="range" id="temperatureRange" min="0" max="2" step="0.1" value="1.0" oninput="document.getElementById('tempValue').textContent = parseFloat(this.value).toFixed(1)" />
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="sendTempToggle" />
+            <span>Send temperature in payload (legacy 2.5 / 3.1 models)</span>
+          </label>
+          <p class="helper-text">
+            Gemini 3.8 TTS ignores custom sampling temperature, so it is omitted by default.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Fixed 3 Horizontal Navigation Footer -->
+  <footer class="bottom-nav" role="navigation" aria-label="Primary Navigation">
+    <button type="button" class="nav-btn active" id="nav-studio" onclick="switchTab('studio')">
+      <svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+      <span>Studio</span>
+    </button>
+    <button type="button" class="nav-btn" id="nav-voices" onclick="switchTab('voices')">
+      <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>Voices</span>
+    </button>
+    <button type="button" class="nav-btn" id="nav-settings" onclick="switchTab('settings')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Settings</span>
+    </button>
+  </footer>
+
+  <script>
+    const DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
+
+    const TAB_TITLES = {
+      studio: "Studio",
+      voices: "Voices",
+      settings: "Settings"
+    };
+
+    const EXPRESSION_TAGS = [
+      "<gasp>",
+      "<laugh>",
+      "<chuckle>",
+      "<sigh>",
+      "<cough>",
+      "<breath>",
+      "<throat-clearing>",
+      "<yawn>",
+      "<sniff>",
+      "<short pause>",
+      "<long pause>"
+    ];
+
+    const FALLBACK_VOICES = [
+      { id: "Kore", name: "Kore", type: "PREBUILT", desc: "Firm & clear · Medium pitch" },
+      { id: "Puck", name: "Puck", type: "PREBUILT", desc: "Upbeat & lively · Medium-high pitch" },
+      { id: "Charon", name: "Charon", type: "PREBUILT", desc: "Informative & deep · Low pitch" },
+      { id: "Aoede", name: "Aoede", type: "PREBUILT", desc: "Breezy & warm · Medium pitch" },
+      { id: "Fenrir", name: "Fenrir", type: "PREBUILT", desc: "Excitable & bold · Low-medium pitch" },
+      { id: "Leda", name: "Leda", type: "PREBUILT", desc: "Youthful & bright · Medium-high pitch" },
+      { id: "Orus", name: "Orus", type: "PREBUILT", desc: "Firm & steady · Low pitch" },
+      { id: "Zephyr", name: "Zephyr", type: "PREBUILT", desc: "Bright & friendly · Medium pitch" },
+      { id: "Fola", name: "Fola", type: "PREBUILT", desc: "Expressive & natural · Medium pitch" },
+      { id: "Sola", name: "Sola", type: "PREBUILT", desc: "Gentle & relaxed · Very high pitch" },
+      { id: "Lumi", name: "Lumi", type: "PREBUILT", desc: "Warm & approachable · Low pitch" },
+      { id: "Koda", name: "Koda", type: "PREBUILT", desc: "Direct & helpful · Medium-low pitch" },
+      { id: "Nika", name: "Nika", type: "PREBUILT", desc: "Warm & approachable · Medium pitch" },
+      { id: "Tavi", name: "Tavi", type: "PREBUILT", desc: "Quiet & intimate · Medium-high pitch" },
+      { id: "Kira", name: "Kira", type: "PREBUILT", desc: "Cool & confident · Medium pitch" },
+      { id: "Ludo", name: "Ludo", type: "PREBUILT", desc: "Confident & clear · Low pitch" },
+      { id: "Mako", name: "Mako", type: "PREBUILT", desc: "Energetic & colorful · Low pitch" },
+      { id: "Brio", name: "Brio", type: "PREBUILT", desc: "Quiet & intimate · Medium-low pitch" },
+      { id: "Bodi", name: "Bodi", type: "PREBUILT", desc: "Quiet & intimate · Low pitch" },
+      { id: "Callirrhoe", name: "Callirrhoe", type: "PREBUILT", desc: "Easy-going · Medium pitch" },
+      { id: "Autonoe", name: "Autonoe", type: "PREBUILT", desc: "Bright · Medium pitch" },
+      { id: "Enceladus", name: "Enceladus", type: "PREBUILT", desc: "Breathy · Low pitch" },
+      { id: "Iapetus", name: "Iapetus", type: "PREBUILT", desc: "Clear · Low-medium pitch" },
+      { id: "Umbriel", name: "Umbriel", type: "PREBUILT", desc: "Easy-going · Low pitch" },
+      { id: "Algieba", name: "Algieba", type: "PREBUILT", desc: "Smooth · Low pitch" },
+      { id: "Despina", name: "Despina", type: "PREBUILT", desc: "Smooth · Medium pitch" },
+      { id: "Erinome", name: "Erinome", type: "PREBUILT", desc: "Clear · Medium pitch" },
+      { id: "Algenib", name: "Algenib", type: "PREBUILT", desc: "Gravelly · Low pitch" },
+      { id: "Rasalgethi", name: "Rasalgethi", type: "PREBUILT", desc: "Informative · Medium pitch" },
+      { id: "Laomedeia", name: "Laomedeia", type: "PREBUILT", desc: "Upbeat · Medium-high pitch" },
+      { id: "Achernar", name: "Achernar", type: "PREBUILT", desc: "Soft · High pitch" },
+      { id: "Alnilam", name: "Alnilam", type: "PREBUILT", desc: "Firm · Low-medium pitch" },
+      { id: "Schedar", name: "Schedar", type: "PREBUILT", desc: "Even · Low-medium pitch" },
+      { id: "Gacrux", name: "Gacrux", type: "PREBUILT", desc: "Mature · Medium pitch" },
+      { id: "Pulcherrima", name: "Pulcherrima", type: "PREBUILT", desc: "Forward · Medium-high pitch" },
+      { id: "Achird", name: "Achird", type: "PREBUILT", desc: "Friendly · Medium pitch" },
+      { id: "Zubenelgenubi", name: "Zubenelgenubi", type: "PREBUILT", desc: "Casual · Low-medium pitch" },
+      { id: "Vindemiatrix", name: "Vindemiatrix", type: "PREBUILT", desc: "Gentle · Medium pitch" },
+      { id: "Sadachbia", name: "Sadachbia", type: "PREBUILT", desc: "Lively · Low pitch" },
+      { id: "Sadaltager", name: "Sadaltager", type: "PREBUILT", desc: "Knowledgeable · Medium pitch" },
+      { id: "Sulafat", name: "Sulafat", type: "PREBUILT", desc: "Warm · Medium pitch" }
+    ];
+
+    let availableVoices = [...FALLBACK_VOICES];
+    let filteredVoices = [];
+    let speechBlocks = [
+      {
+        speaker: "Speaker 1",
+        voice: "Kore",
+        style: "Warm, cheerful, and natural",
+        text: "<chuckle> That's a great idea! <short pause> Let's test Gemini's dedicated text-to-speech right now."
+      }
+    ];
+    let currentInputMode = "transcript";
+    let lastAudioBlobUrl = null;
+    let lastAudioFilename = "gemini-tts-output.wav";
+    let previewAudio = null;
+    let previewAudioUrl = null;
+    let toastTimer = null;
+    let jsonInspectTimer = null;
+    let syncedModelCount = 0;
+    let syncedVoiceCount = 0;
+
+    // Safe Storage
+    function storageGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+    function storageSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+    function storageRemove(k) { try { localStorage.removeItem(k); } catch (_) {} }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function getBaseUrl() {
+      const val = document.getElementById("apiBaseInput").value.trim().replace(/\/+$/, "");
+      return val || DEFAULT_BASE_URL;
+    }
+
+    function getApiKey() {
+      const key = document.getElementById("apiKeyInput").value.trim();
+      const remember = document.getElementById("rememberKeyToggle").checked;
+      if (key && remember) storageSet("gemini_tts_api_key", key);
+      return key;
+    }
+
+    function isLegacyPreviewModel(modelId) {
+      return /gemini-2\.5|gemini-3\.1/i.test(modelId || "");
+    }
+
+    function setConnectionStatus(connected, detailText) {
+      const pill = document.getElementById("apiStatus");
+      const pillText = document.getElementById("apiStatusText");
+      const detail = document.getElementById("settingsConnDetail");
+
+      pill.classList.toggle("ok", connected);
+      pillText.textContent = connected ? "Live" : "Not Connected";
+      detail.classList.toggle("ok", connected);
+      detail.textContent = detailText;
+    }
+
+    function showError(msg) {
+      const el = document.getElementById("errorBanner");
+      const text = document.getElementById("errorText");
+      if (!msg) {
+        el.classList.remove("show");
+        text.textContent = "";
+        return;
+      }
+      text.textContent = msg;
+      el.classList.add("show");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    async function copyText(text, label = "Copied!") {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          showToast(label);
+          return;
+        }
+      } catch (_) {}
+      const tmp = document.createElement("textarea");
+      tmp.value = text;
+      tmp.setAttribute("readonly", "");
+      tmp.style.position = "fixed";
+      tmp.style.left = "-9999px";
+      document.body.appendChild(tmp);
+      tmp.select();
+      tmp.setSelectionRange(0, text.length);
+      try {
+        document.execCommand("copy");
+        showToast(label);
+      } catch (_) {
+        showError("Could not copy automatically. Please copy manually.");
+      }
+      document.body.removeChild(tmp);
+    }
+
+    function toggleKeyVisibility() {
+      const inp = document.getElementById("apiKeyInput");
+      inp.type = inp.type === "password" ? "text" : "password";
+    }
+
+    function onRememberKeyChange() {
+      if (!document.getElementById("rememberKeyToggle").checked) {
+        storageRemove("gemini_tts_api_key");
+        showToast("Saved key removed");
+      } else {
+        getApiKey();
+      }
+    }
+
+    function clearSavedKey() {
+      storageRemove("gemini_tts_api_key");
+      document.getElementById("apiKeyInput").value = "";
+      syncedModelCount = 0;
+      syncedVoiceCount = 0;
+      setConnectionStatus(false, "API key cleared. Enter a new key and tap Fetch Live.");
+      showToast("API key cleared");
+    }
+
+    function onModelChange() {
+      if (currentInputMode === "json") inspectRawJsonNow();
+      showToast(`Model: ${document.getElementById("modelSelect").value}`);
+    }
+
+    // Init
+    window.addEventListener("DOMContentLoaded", () => {
+      const savedKey = storageGet("gemini_tts_api_key");
+      if (savedKey) {
+        document.getElementById("apiKeyInput").value = savedKey;
+        document.getElementById("settingsConnDetail").textContent =
+          "Saved API key loaded. Tap Fetch Live to sync models & voices.";
+      }
+      renderSpeechBlocks();
+      renderVoiceList();
+      syncJsonFromBlocks();
+    });
+
+    // Navigation
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(`tab-${tabName}`).classList.add("active");
+      document.getElementById(`nav-${tabName}`).classList.add("active");
+      document.getElementById("headerTitle").textContent = TAB_TITLES[tabName] || "Studio";
+      showError("");
+      if (tabName === "voices") {
+        updateTargetSpeakerDropdown();
+        renderVoiceList();
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function switchInputMode(mode) {
+      currentInputMode = mode;
+      document.getElementById("modeTranscriptBtn").classList.toggle("active", mode === "transcript");
+      document.getElementById("modeJsonBtn").classList.toggle("active", mode === "json");
+      document.getElementById("transcriptPanel").style.display = mode === "transcript" ? "block" : "none";
+      document.getElementById("jsonPanel").style.display = mode === "json" ? "block" : "none";
+      if (mode === "json") {
+        if (!document.getElementById("rawJsonInput").value.trim()) {
+          syncJsonFromBlocks();
+        } else {
+          inspectRawJsonNow();
+        }
+      }
+    }
+
+    // ===============================================================
+    // UNIVERSAL SMART JSON PARSER & CONVERTER
+    // Converts ANY JSON schema into a clean Gemini v1beta TTS payload
+    // ===============================================================
+    const NON_VOICE_VALUES = new Set([
+      "live", "auto", "default", "single", "multi", "none", "null", "undefined",
+      "standard", "neural", "studio", "custom", "true", "false", "gemini"
+    ]);
+
+    const SKIP_DEEP_KEYS = new Set([
+      "projectinfo", "editingplan", "crop", "zoom", "colorgrade", "speedadjustments",
+      "blureffects", "replacementoverlays", "trackingindicators", "segmentstokeep",
+      "settings", "config", "metadata", "meta", "renderoptions", "exportsettings",
+      "assets", "files", "paths", "urls", "thumbnails", "resolution", "aspectratio"
+    ]);
+
+    const SPOKEN_CONTAINER_KEYS = [
+      "commentary", "narration", "voiceover", "vo", "audio", "speech", "dialogue", "script"
+    ];
+
+    const TEXT_KEYS = [
+      "fullScript", "full_script", "spokenText", "spoken_text", "transcript",
+      "voiceoverText", "narration", "script", "text", "line", "utterance",
+      "content", "input", "message", "body", "poem", "story", "caption", "subtitle"
+    ];
+
+    const SEGMENT_ARRAY_KEYS = [
+      "segments", "turns", "lines", "dialogue", "utterances", "cues",
+      "parts", "blocks", "items", "captions", "subtitles", "entries", "scenes"
+    ];
+
+    const VOICE_KEYS = [
+      "voiceName", "voice_name", "voiceId", "voice_id", "voice", "speakerVoice", "speaker_voice"
+    ];
+
+    const STYLE_KEYS = [
+      "tone", "style", "direction", "delivery", "mood", "emotion",
+      "instructions", "instruction", "voiceStyle", "voice_style",
+      "voiceDirection", "voice_direction", "voicePrompt", "voice_prompt", "acting", "stylePrompt"
+    ];
+
+    const SPEAKER_KEYS = ["speaker", "speakerName", "speaker_name", "character", "role", "author", "name"];
+
+    function parseFlexibleJson(raw) {
+      let s = String(raw ?? "").trim();
+      if (!s) throw new Error("JSON box is empty.");
+
+      const fence = "\x60\x60\x60";
+      if (s.startsWith(fence)) {
+        s = s.replace(new RegExp("^" + fence + "[a-zA-Z0-9_-]*\\s*"), "");
+        s = s.replace(new RegExp("\\s*" + fence + "$"), "").trim();
+      }
+
+      try {
+        return JSON.parse(s);
+      } catch (firstErr) {
+        const cleaned = s
+          .replace(/[\u201C\u201D]/g, '"')
+          .replace(/[\u2018\u2019]/g, "'")
+          .replace(/,\s*([}\]])/g, "$1");
+        try {
+          return JSON.parse(cleaned);
+        } catch (_) {
+          throw new Error(firstErr.message);
+        }
+      }
+    }
+
+    function firstStringByKeys(obj, keys) {
+      if (!obj || typeof obj !== "object" || Array.isArray(obj)) return "";
+      for (const k of keys) {
+        const v = obj[k];
+        if (typeof v === "string" && v.trim()) return v.trim();
+        if (Array.isArray(v) && v.length > 0 && v.every(item => typeof item === "string")) {
+          const joined = v.map(x => x.trim()).filter(Boolean).join(", ");
+          if (joined) return joined;
+        }
+      }
+      const lowerMap = {};
+      Object.keys(obj).forEach(k => { lowerMap[k.toLowerCase()] = obj[k]; });
+      for (const k of keys) {
+        const v = lowerMap[k.toLowerCase()];
+        if (typeof v === "string" && v.trim()) return v.trim();
+      }
+      return "";
+    }
+
+    function resolveVoiceCandidate(rawVoice) {
+      if (typeof rawVoice !== "string") return "";
+      const clean = rawVoice.trim();
+      if (!clean) return "";
+      if (NON_VOICE_VALUES.has(clean.toLowerCase())) return "";
+      if (clean.startsWith("voice_") || clean.startsWith("voicekey_")) return clean;
+
+      const match = availableVoices.find(
+        v => v.id.toLowerCase() === clean.toLowerCase() || v.name.toLowerCase() === clean.toLowerCase()
+      );
+      if (match) return match.id;
+
+      if (!/\s/.test(clean) && /^[a-zA-Z0-9._-]+$/.test(clean) && clean.length >= 3) {
+        return clean;
+      }
+      return "";
+    }
+
+    function isKnownGeminiVoice(voiceId) {
+      if (!voiceId) return false;
+      if (voiceId.startsWith("voice_") || voiceId.startsWith("voicekey_")) return true;
+      return availableVoices.some(v => v.id.toLowerCase() === voiceId.toLowerCase());
+    }
+
+    function pickDefaultVoice(fallbackIdx = 0) {
+      if (speechBlocks[fallbackIdx]?.voice) return speechBlocks[fallbackIdx].voice;
+      return fallbackIdx % 2 === 1 ? "Puck" : (speechBlocks[0]?.voice || "Kore");
+    }
+
+    function buildVoiceConfig(voiceId, modelId) {
+      const isCustom = voiceId.startsWith("voice_") || voiceId.startsWith("voicekey_");
+      if (!isLegacyPreviewModel(modelId) || isCustom) {
+        return { voice: voiceId };
+      }
+      return { prebuiltVoiceConfig: { voiceName: voiceId } };
+    }
+
+    function normalizeNativeVoiceConfig(vc, modelId) {
+      if (!vc || typeof vc !== "object") return { voice: pickDefaultVoice(0) };
+      const voiceId =
+        vc.voice ||
+        vc.prebuiltVoiceConfig?.voiceName ||
+        vc.prebuilt_voice_config?.voice_name ||
+        vc.prebuilt_voice_config?.voiceName ||
+        vc.voiceName ||
+        vc.voice_name ||
+        pickDefaultVoice(0);
+      return buildVoiceConfig(String(voiceId), modelId);
+    }
+
+    function normalizeNativeGeminiPayload(obj) {
+      const model = document.getElementById("modelSelect").value;
+      const rawContents = obj.contents;
+      if (!Array.isArray(rawContents) || rawContents.length === 0) return null;
+
+      const cleanContents = rawContents.map(c => {
+        if (typeof c === "string") {
+          return { role: "user", parts: [{ text: c }] };
+        }
+        const rawParts = Array.isArray(c?.parts) ? c.parts : [];
+        const parts = rawParts.map(p => {
+          if (typeof p === "string") return { text: p };
+          const part = { text: String(p?.text ?? "") };
+          const metaIn = p?.speechMetadata || p?.speech_metadata;
+          if (metaIn && typeof metaIn === "object") {
+            const meta = {};
+            if (typeof metaIn.speaker === "string" && metaIn.speaker.trim()) meta.speaker = metaIn.speaker.trim();
+            if (typeof metaIn.style === "string" && metaIn.style.trim()) meta.style = metaIn.style.trim();
+            if (Object.keys(meta).length > 0) part.speechMetadata = meta;
+          }
+          return part;
+        }).filter(p => p.text.trim().length > 0);
+
+        return {
+          role: c?.role || "user",
+          parts
+        };
+      }).filter(c => c.parts.length > 0);
+
+      if (cleanContents.length === 0) return null;
+
+      const gcIn = obj.generationConfig || obj.generation_config || {};
+      const scIn = gcIn.speechConfig || gcIn.speech_config || {};
+      const cleanSpeechConfig = {};
+
+      const lang = scIn.languageCode || scIn.language_code || document.getElementById("languageCode").value;
+      if (lang) cleanSpeechConfig.languageCode = lang;
+
+      const multiIn = scIn.multiSpeakerVoiceConfig || scIn.multi_speaker_voice_config;
+      const spkListIn = multiIn?.speakerVoiceConfigs || multiIn?.speaker_voice_configs;
+      if (Array.isArray(spkListIn) && spkListIn.length > 0) {
+        cleanSpeechConfig.multiSpeakerVoiceConfig = {
+          speakerVoiceConfigs: spkListIn.map((s, idx) => ({
+            speaker: String(s?.speaker || `Speaker ${idx + 1}`).trim(),
+            voiceConfig: normalizeNativeVoiceConfig(s?.voiceConfig || s?.voice_config, model)
+          }))
+        };
+      } else {
+        cleanSpeechConfig.voiceConfig = normalizeNativeVoiceConfig(
+          scIn.voiceConfig || scIn.voice_config,
+          model
+        );
+      }
+
+      const cleanGenConfig = {
+        responseModalities: ["AUDIO"],
+        speechConfig: cleanSpeechConfig
+      };
+
+      const sendTemp = document.getElementById("sendTempToggle").checked;
+      if (sendTemp && typeof gcIn.temperature === "number") {
+        cleanGenConfig.temperature = gcIn.temperature;
+      }
+
+      const mime = gcIn.responseMimeType || gcIn.response_mime_type;
+      if (mime && (mime === "audio/mulaw" || mime === "audio/alaw")) {
+        cleanGenConfig.responseMimeType = mime;
+      } else {
+        const enc = document.getElementById("audioEncoding").value;
+        if (enc === "MULAW") cleanGenConfig.responseMimeType = "audio/mulaw";
+        else if (enc === "ALAW") cleanGenConfig.responseMimeType = "audio/alaw";
+      }
+
+      const payload = {
+        contents: cleanContents,
+        generationConfig: cleanGenConfig
+      };
+
+      const spkVoiceMap = new Map();
+      if (cleanSpeechConfig.multiSpeakerVoiceConfig) {
+        cleanSpeechConfig.multiSpeakerVoiceConfig.speakerVoiceConfigs.forEach(s => {
+          spkVoiceMap.set(s.speaker, s.voiceConfig.voice || s.voiceConfig.prebuiltVoiceConfig?.voiceName || pickDefaultVoice(0));
+        });
+      }
+      const defaultVoice =
+        cleanSpeechConfig.voiceConfig?.voice ||
+        cleanSpeechConfig.voiceConfig?.prebuiltVoiceConfig?.voiceName ||
+        pickDefaultVoice(0);
+
+      const turns = [];
+      cleanContents.forEach(c => {
+        c.parts.forEach(p => {
+          const spk = p.speechMetadata?.speaker || "Speaker 1";
+          turns.push({
+            speaker: spk,
+            voice: spkVoiceMap.get(spk) || defaultVoice,
+            style: p.speechMetadata?.style || "",
+            text: p.text
+          });
+        });
+      });
+
+      const strippedKeys = Object.keys(obj).filter(
+        k => !["contents", "generationConfig", "generation_config"].includes(k)
+      );
+
+      return {
+        kind: strippedKeys.length > 0 ? "converted" : "native",
+        sourceLabel: strippedKeys.length > 0
+          ? `Gemini JSON (stripped: ${strippedKeys.slice(0, 3).join(", ")}${strippedKeys.length > 3 ? "…" : ""})`
+          : "Native Gemini v1beta JSON",
+        turns,
+        payload,
+        warnings: []
+      };
+    }
+
+    function extractTurnsFromSegmentArray(arr, inheritedVoice, inheritedStyle, warnings) {
+      const rawTurns = [];
+      arr.forEach(item => {
+        if (typeof item === "string") {
+          const t = item.trim();
+          if (t) rawTurns.push({ speaker: "", voice: inheritedVoice, style: inheritedStyle, text: t });
+          return;
+        }
+        if (!item || typeof item !== "object") return;
+        const text = firstStringByKeys(item, TEXT_KEYS);
+        if (!text) return;
+        const spk = firstStringByKeys(item, SPEAKER_KEYS);
+        const itemVoiceRaw = firstStringByKeys(item, VOICE_KEYS);
+        const itemVoice = resolveVoiceCandidate(itemVoiceRaw) || inheritedVoice;
+        const itemStyle = firstStringByKeys(item, STYLE_KEYS) || inheritedStyle;
+        rawTurns.push({ speaker: spk, voice: itemVoice, style: itemStyle, text });
+      });
+
+      if (rawTurns.length === 0) return [];
+
+      const speakerSet = new Set(rawTurns.map(t => t.speaker).filter(Boolean));
+      const hasPerTurnStyles = new Set(rawTurns.map(t => t.style).filter(Boolean)).size > 1;
+      const hasPerTurnVoices = new Set(rawTurns.map(t => t.voice).filter(Boolean)).size > 1;
+
+      if (speakerSet.size > 1 || hasPerTurnVoices) {
+        const spkVoiceMap = new Map();
+        const result = rawTurns.map(t => {
+          const spk = t.speaker || "Speaker 1";
+          if (!spkVoiceMap.has(spk)) {
+            const idx = spkVoiceMap.size;
+            spkVoiceMap.set(spk, t.voice || pickDefaultVoice(idx));
+          }
+          return {
+            speaker: spk,
+            voice: t.voice && isKnownGeminiVoice(t.voice) ? t.voice : spkVoiceMap.get(spk),
+            style: t.style,
+            text: t.text
+          };
+        });
+        if (speakerSet.size > 2) {
+          warnings.push(`Gemini TTS supports up to 2 speakers cleanly; found ${speakerSet.size}.`);
+        }
+        return result;
+      }
+
+      if (!hasPerTurnStyles && rawTurns.length > 1) {
+        return [{
+          speaker: rawTurns[0].speaker || "Speaker 1",
+          voice: rawTurns[0].voice || inheritedVoice || pickDefaultVoice(0),
+          style: rawTurns[0].style || inheritedStyle,
+          text: rawTurns.map(t => t.text).join(" ")
+        }];
+      }
+
+      return rawTurns.map(t => ({
+        speaker: t.speaker || "Speaker 1",
+        voice: t.voice || inheritedVoice || pickDefaultVoice(0),
+        style: t.style || inheritedStyle,
+        text: t.text
+      }));
+    }
+
+    function deepScanForSpeech(node, state, depth = 0) {
+      if (!node || depth > 5) return;
+      if (typeof node === "string") {
+        const clean = node.trim();
+        if (clean.length > state.bestText.length && /\s/.test(clean) && !/^https?:\/\//i.test(clean)) {
+          state.bestText = clean;
+        }
+        return;
+      }
+      if (Array.isArray(node)) {
+        if (node.length > 0 && node.every(x => typeof x === "string" || (x && typeof x === "object" && firstStringByKeys(x, TEXT_KEYS)))) {
+          const joinedLen = node.reduce((acc, x) => acc + (typeof x === "string" ? x.length : firstStringByKeys(x, TEXT_KEYS).length), 0);
+          if (joinedLen > state.bestArrLen) {
+            state.bestArr = node;
+            state.bestArrLen = joinedLen;
+          }
+        }
+        node.slice(0, 50).forEach(item => deepScanForSpeech(item, state, depth + 1));
+        return;
+      }
+      if (typeof node === "object") {
+        if (!state.voice) {
+          const v = resolveVoiceCandidate(firstStringByKeys(node, VOICE_KEYS));
+          if (v && isKnownGeminiVoice(v)) state.voice = v;
+        }
+        if (!state.style) {
+          const st = firstStringByKeys(node, STYLE_KEYS);
+          if (st) state.style = st;
+        }
+        const preferredText = firstStringByKeys(node, TEXT_KEYS);
+        if (preferredText.length > state.bestText.length) {
+          state.bestText = preferredText;
+        }
+        Object.keys(node).forEach(k => {
+          if (SKIP_DEEP_KEYS.has(k.toLowerCase())) return;
+          if (["voicename", "voice_name", "voice", "voiceengine", "tone", "style", "title", "description"].includes(k.toLowerCase())) return;
+          deepScanForSpeech(node[k], state, depth + 1);
+        });
+      }
+    }
+
+    function buildGeminiPayloadFromTurns(turns) {
+      const model = document.getElementById("modelSelect").value;
+      const lang = document.getElementById("languageCode").value;
+      const encoding = document.getElementById("audioEncoding").value;
+      const sendTemp = document.getElementById("sendTempToggle").checked;
+      const temperature = parseFloat(document.getElementById("temperatureRange").value);
+
+      const safeTurns = turns.length > 0 ? turns : [{
+        speaker: "Speaker 1",
+        voice: pickDefaultVoice(0),
+        style: "",
+        text: ""
+      }];
+
+      const uniqueSpeakers = [];
+      const seen = new Set();
+      safeTurns.forEach(t => {
+        const spk = (t.speaker || "Speaker 1").trim() || "Speaker 1";
+        if (!seen.has(spk)) {
+          seen.add(spk);
+          uniqueSpeakers.push({ speaker: spk, voice: t.voice || pickDefaultVoice(uniqueSpeakers.length) });
+        }
+      });
+
+      const isMulti = uniqueSpeakers.length > 1;
+      const parts = safeTurns.map(t => {
+        const part = { text: t.text };
+        const meta = {};
+        if (isMulti) meta.speaker = (t.speaker || "Speaker 1").trim() || "Speaker 1";
+        if (t.style && t.style.trim()) meta.style = t.style.trim();
+        if (Object.keys(meta).length > 0) part.speechMetadata = meta;
+        return part;
+      });
+
+      const speechConfig = {};
+      if (lang) speechConfig.languageCode = lang;
+
+      if (isMulti) {
+        speechConfig.multiSpeakerVoiceConfig = {
+          speakerVoiceConfigs: uniqueSpeakers.map(s => ({
+            speaker: s.speaker,
+            voiceConfig: buildVoiceConfig(s.voice, model)
+          }))
+        };
+      } else {
+        speechConfig.voiceConfig = buildVoiceConfig(uniqueSpeakers[0].voice, model);
+      }
+
+      const generationConfig = {
+        responseModalities: ["AUDIO"],
+        speechConfig
+      };
+
+      if (sendTemp) generationConfig.temperature = temperature;
+      if (encoding === "MULAW") generationConfig.responseMimeType = "audio/mulaw";
+      else if (encoding === "ALAW") generationConfig.responseMimeType = "audio/alaw";
+
+      return {
+        contents: [{ role: "user", parts }],
+        generationConfig
+      };
+    }
+
+    function extractTtsPlanFromAnyJson(obj) {
+      const warnings = [];
+
+      if (obj && typeof obj === "object" && !Array.isArray(obj) && Array.isArray(obj.contents)) {
+        const native = normalizeNativeGeminiPayload(obj);
+        if (native) return native;
+      }
+
+      if (Array.isArray(obj)) {
+        const turns = extractTurnsFromSegmentArray(obj, pickDefaultVoice(0), "", warnings);
+        if (turns.length === 0) throw new Error("No spoken text found inside JSON array.");
+        return {
+          kind: "converted",
+          sourceLabel: "Array JSON",
+          turns,
+          payload: buildGeminiPayloadFromTurns(turns),
+          warnings
+        };
+      }
+
+      if (!obj || typeof obj !== "object") {
+        throw new Error("Expected a JSON object or array containing text to speak.");
+      }
+
+      const rootVoice = resolveVoiceCandidate(firstStringByKeys(obj, VOICE_KEYS));
+      const rootStyle = firstStringByKeys(obj, STYLE_KEYS);
+
+      for (const key of SPOKEN_CONTAINER_KEYS) {
+        const node = obj[key];
+        if (!node) continue;
+
+        if (typeof node === "string" && node.trim()) {
+          const voice = (rootVoice && isKnownGeminiVoice(rootVoice)) ? rootVoice : pickDefaultVoice(0);
+          const turns = [{ speaker: "Speaker 1", voice, style: rootStyle, text: node.trim() }];
+          return {
+            kind: "converted",
+            sourceLabel: key,
+            turns,
+            payload: buildGeminiPayloadFromTurns(turns),
+            warnings
+          };
+        }
+
+        if (Array.isArray(node) && node.length > 0) {
+          const voice = (rootVoice && isKnownGeminiVoice(rootVoice)) ? rootVoice : pickDefaultVoice(0);
+          const turns = extractTurnsFromSegmentArray(node, voice, rootStyle, warnings);
+          if (turns.length > 0) {
+            return {
+              kind: "converted",
+              sourceLabel: key,
+              turns,
+              payload: buildGeminiPayloadFromTurns(turns),
+              warnings
+            };
+          }
+        }
+
+        if (typeof node === "object" && !Array.isArray(node)) {
+          const rawVoice = firstStringByKeys(node, VOICE_KEYS) || rootVoice;
+          const resolvedVoice = resolveVoiceCandidate(rawVoice);
+          let finalVoice = resolvedVoice || pickDefaultVoice(0);
+          if (rawVoice && !NON_VOICE_VALUES.has(rawVoice.toLowerCase()) && !isKnownGeminiVoice(resolvedVoice)) {
+            warnings.push(`Voice "${rawVoice}" not in catalog; sending as-is or adjust in Blocks.`);
+            finalVoice = resolvedVoice || pickDefaultVoice(0);
+          }
+          const style = firstStringByKeys(node, STYLE_KEYS) || rootStyle;
+          const fullText = firstStringByKeys(node, TEXT_KEYS);
+
+          let segArr = null;
+          for (const sk of SEGMENT_ARRAY_KEYS) {
+            if (Array.isArray(node[sk]) && node[sk].length > 0) {
+              segArr = node[sk];
+              break;
+            }
+          }
+
+          if (segArr) {
+            const segTurns = extractTurnsFromSegmentArray(segArr, finalVoice, style, warnings);
+            const hasMultiSpeaker = new Set(segTurns.map(t => t.speaker)).size > 1;
+            const hasDistinctStyles = new Set(segTurns.map(t => t.style).filter(Boolean)).size > 1;
+            if (fullText && !hasMultiSpeaker && !hasDistinctStyles) {
+              const turns = [{ speaker: "Speaker 1", voice: finalVoice, style, text: fullText }];
+              return {
+                kind: "converted",
+                sourceLabel: `${key}.fullScript`,
+                turns,
+                payload: buildGeminiPayloadFromTurns(turns),
+                warnings
+              };
+            }
+            if (segTurns.length > 0) {
+              return {
+                kind: "converted",
+                sourceLabel: `${key}.segments`,
+                turns: segTurns,
+                payload: buildGeminiPayloadFromTurns(segTurns),
+                warnings
+              };
+            }
+          }
+
+          if (fullText) {
+            const turns = [{ speaker: "Speaker 1", voice: finalVoice, style, text: fullText }];
+            return {
+              kind: "converted",
+              sourceLabel: key,
+              turns,
+              payload: buildGeminiPayloadFromTurns(turns),
+              warnings
+            };
+          }
+        }
+      }
+
+      const flatText = firstStringByKeys(obj, TEXT_KEYS);
+      const rawFlatVoice = firstStringByKeys(obj, VOICE_KEYS);
+      const flatVoice = (rootVoice && isKnownGeminiVoice(rootVoice))
+        ? rootVoice
+        : (resolveVoiceCandidate(rawFlatVoice) && isKnownGeminiVoice(resolveVoiceCandidate(rawFlatVoice))
+            ? resolveVoiceCandidate(rawFlatVoice)
+            : pickDefaultVoice(0));
+      if (rawFlatVoice && !NON_VOICE_VALUES.has(rawFlatVoice.toLowerCase()) && !isKnownGeminiVoice(resolveVoiceCandidate(rawFlatVoice))) {
+        warnings.push(`Voice "${rawFlatVoice}" isn't a Gemini voice; using ${flatVoice}.`);
+      }
+
+      if (flatText) {
+        const turns = [{ speaker: "Speaker 1", voice: flatVoice, style: rootStyle, text: flatText }];
+        return {
+          kind: "converted",
+          sourceLabel: "flat JSON",
+          turns,
+          payload: buildGeminiPayloadFromTurns(turns),
+          warnings
+        };
+      }
+
+      for (const sk of SEGMENT_ARRAY_KEYS) {
+        if (Array.isArray(obj[sk]) && obj[sk].length > 0) {
+          const turns = extractTurnsFromSegmentArray(obj[sk], flatVoice, rootStyle, warnings);
+          if (turns.length > 0) {
+            return {
+              kind: "converted",
+              sourceLabel: sk,
+              turns,
+              payload: buildGeminiPayloadFromTurns(turns),
+              warnings
+            };
+          }
+        }
+      }
+
+      const deep = { bestText: "", bestArr: null, bestArrLen: 0, voice: "", style: "" };
+      deepScanForSpeech(obj, deep, 0);
+      if (deep.bestArr && deep.bestArrLen >= deep.bestText.length) {
+        const turns = extractTurnsFromSegmentArray(deep.bestArr, deep.voice || pickDefaultVoice(0), deep.style || rootStyle, warnings);
+        if (turns.length > 0) {
+          return {
+            kind: "converted",
+            sourceLabel: "auto-detected array",
+            turns,
+            payload: buildGeminiPayloadFromTurns(turns),
+            warnings
+          };
+        }
+      }
+      if (deep.bestText) {
+        const turns = [{
+          speaker: "Speaker 1",
+          voice: deep.voice || pickDefaultVoice(0),
+          style: deep.style || rootStyle,
+          text: deep.bestText
+        }];
+        return {
+          kind: "converted",
+          sourceLabel: "auto-extracted",
+          turns,
+          payload: buildGeminiPayloadFromTurns(turns),
+          warnings
+        };
+      }
+
+      throw new Error("Could not find any spoken script/text field inside this JSON.");
+    }
+
+    function scheduleJsonInspect() {
+      if (jsonInspectTimer) clearTimeout(jsonInspectTimer);
+      jsonInspectTimer = setTimeout(inspectRawJsonNow, 220);
+    }
+
+    function inspectRawJsonNow() {
+      const raw = document.getElementById("rawJsonInput").value.trim();
+      const banner = document.getElementById("jsonDetectBanner");
+      if (!raw) {
+        banner.className = "json-detect";
+        banner.textContent = "";
+        return null;
+      }
+
+      try {
+        const parsed = parseFlexibleJson(raw);
+        const plan = extractTtsPlanFromAnyJson(parsed);
+        const totalChars = plan.turns.reduce((sum, t) => sum + (t.text || "").length, 0);
+        const voicesSummary = [...new Set(plan.turns.map(t => t.voice))].join(", ");
+        const hasStyle = plan.turns.some(t => Boolean(t.style));
+
+        banner.className = `json-detect show ${plan.kind === "native" ? "ok" : ""}`;
+        banner.textContent =
+          `${plan.kind === "native" ? "✓" : "Auto-convert:"} ${plan.sourceLabel} · Voice: ${voicesSummary}` +
+          `${hasStyle ? " · Style set" : ""} · ${plan.turns.length} turn${plan.turns.length > 1 ? "s" : ""} · ${totalChars} chars` +
+          `${plan.warnings.length ? " (" + plan.warnings[0] + ")" : ""}`;
+        return plan;
+      } catch (e) {
+        banner.className = "json-detect show err";
+        banner.textContent = `JSON error: ${e.message}`;
+        return null;
+      }
+    }
+
+    function convertJsonInPlace() {
+      showError("");
+      try {
+        const parsed = parseFlexibleJson(document.getElementById("rawJsonInput").value);
+        const plan = extractTtsPlanFromAnyJson(parsed);
+        document.getElementById("rawJsonInput").value = JSON.stringify(plan.payload, null, 2);
+        inspectRawJsonNow();
+        showToast("Converted to Gemini TTS JSON!");
+      } catch (e) {
+        showError(`Cannot convert JSON: ${e.message}`);
+      }
+    }
+
+    function loadJsonIntoBlocks() {
+      showError("");
+      try {
+        const parsed = parseFlexibleJson(document.getElementById("rawJsonInput").value);
+        const plan = extractTtsPlanFromAnyJson(parsed);
+        if (!plan.turns || plan.turns.length === 0) {
+          throw new Error("No spoken turns found.");
+        }
+        speechBlocks = plan.turns.map((t, i) => ({
+          speaker: t.speaker || `Speaker ${i + 1}`,
+          voice: t.voice || pickDefaultVoice(i),
+          style: t.style || "",
+          text: t.text || ""
+        }));
+        renderSpeechBlocks();
+        switchInputMode("transcript");
+        showToast(`Loaded ${speechBlocks.length} turn${speechBlocks.length > 1 ? "s" : ""} into Blocks!`);
+      } catch (e) {
+        showError(`Cannot load into Blocks: ${e.message}`);
+      }
+    }
+
+    // Fetch Live Models & Voices (Settings)
+    async function fetchAllLive() {
+      showError("");
+      const key = getApiKey();
+      if (!key) {
+        showError("Please enter your Gemini API key first.");
+        return;
+      }
+      const btn = document.getElementById("connectBtn");
+      btn.disabled = true;
+      btn.textContent = "Loading...";
+      await Promise.all([fetchLiveModels(true), fetchLiveVoices(true)]);
+      btn.disabled = false;
+      btn.textContent = "Fetch Live";
+      if (syncedModelCount > 0 || syncedVoiceCount > 0) {
+        showToast("Live models & voices synced");
+      }
+    }
+
+    async function fetchLiveModels(silent = false) {
+      if (!silent) showError("");
+      const key = getApiKey();
+      if (!key) return showError("Enter your API key in Settings to fetch live models.");
+
+      try {
+        const base = getBaseUrl();
+        let allModels = [];
+        let pageToken = "";
+
+        do {
+          const url = new URL(`${base}/models`);
+          url.searchParams.set("pageSize", "200");
+          if (pageToken) url.searchParams.set("pageToken", pageToken);
+
+          const res = await fetch(url.toString(), {
+            headers: { "x-goog-api-key": key }
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+
+          allModels = allModels.concat(data.models || []);
+          pageToken = data.nextPageToken || "";
+        } while (pageToken);
+
+        const ttsModels = allModels.filter(m =>
+          (m.name || "").toLowerCase().includes("tts") ||
+          (m.supportedGenerationMethods || []).includes("generateSpeech")
+        );
+
+        const select = document.getElementById("modelSelect");
+        const prevVal = select.value;
+        const listToRender = ttsModels.length > 0 ? ttsModels : [
+          { name: "models/gemini-3.8-flash-tts", displayName: "Gemini 3.8 Flash TTS" },
+          { name: "models/gemini-3.8-flash-lite-tts", displayName: "Gemini 3.8 Flash-Lite TTS" }
+        ];
+
+        select.innerHTML = "";
+        listToRender.forEach(m => {
+          const cleanId = (m.name || "").replace(/^models\//, "");
+          const opt = document.createElement("option");
+          opt.value = cleanId;
+          opt.textContent = m.displayName ? `${cleanId} (${m.displayName})` : cleanId;
+          select.appendChild(opt);
+        });
+
+        if ([...select.options].some(o => o.value === prevVal)) {
+          select.value = prevVal;
+        }
+
+        syncedModelCount = listToRender.length;
+        setConnectionStatus(
+          true,
+          `Connected · ${syncedModelCount} TTS models${syncedVoiceCount ? ` · ${syncedVoiceCount} live voices` : ""}`
+        );
+        if (!silent) showToast(`Loaded ${syncedModelCount} TTS models`);
+      } catch (err) {
+        showError(`Model fetch error: ${err.message}`);
+      }
+    }
+
+    async function fetchLiveVoices(silent = false) {
+      if (!silent) showError("");
+      const key = getApiKey();
+      if (!key) return showError("Enter your API key in Settings first.");
+
+      const btn = document.getElementById("refreshVoicesBtn");
+      if (btn) btn.disabled = true;
+
+      try {
+        const base = getBaseUrl();
+        let fetched = [];
+        let pageToken = "";
+
+        do {
+          const url = new URL(`${base}/voices`);
+          url.searchParams.set("pageSize", "100");
+          if (pageToken) url.searchParams.set("pageToken", pageToken);
+
+          const res = await fetch(url.toString(), {
+            headers: { "x-goog-api-key": key }
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+
+          const batch = (data.voices || []).map(v => {
+            const rawId = String(v.id || v.name || "").replace(/^voices\//, "");
+            const vType = String(v.type || "").toLowerCase();
+            const isCustom =
+              rawId.startsWith("voice_") ||
+              rawId.startsWith("voicekey_") ||
+              vType.includes("prompted") ||
+              vType.includes("replicated");
+            const metaParts = [
+              v.description,
+              v.style,
+              v.pitch,
+              v.gender,
+              v.accent,
+              v.region || v.language_code || v.languageCode
+            ].filter(Boolean);
+            return {
+              id: rawId,
+              name: v.display_name || v.displayName || rawId,
+              type: isCustom ? "CUSTOM" : "PREBUILT",
+              desc: metaParts.length
+                ? metaParts.join(" · ")
+                : (isCustom ? "Custom API Voice" : "Prebuilt Studio Voice")
+            };
+          }).filter(v => v.id);
+
+          fetched = fetched.concat(batch);
+          pageToken = data.nextPageToken || "";
+        } while (pageToken);
+
+        if (fetched.length > 0) {
+          const map = new Map();
+          fetched.forEach(v => map.set(v.id, v));
+          FALLBACK_VOICES.forEach(v => { if (!map.has(v.id)) map.set(v.id, v); });
+          availableVoices = Array.from(map.values()).sort((a, b) => {
+            if (a.type !== b.type) return a.type === "CUSTOM" ? -1 : 1;
+            return a.name.localeCompare(b.name);
+          });
+          syncedVoiceCount = fetched.length;
+          setConnectionStatus(
+            true,
+            `Connected${syncedModelCount ? ` · ${syncedModelCount} TTS models` : ""} · ${syncedVoiceCount} live voices`
+          );
+          if (!silent) showToast(`Synced ${fetched.length} live voices`);
+        } else if (!silent) {
+          showToast("No remote voices returned; showing built-in catalog");
+        }
+
+        renderVoiceList();
+        renderSpeechBlocks();
+      } catch (err) {
+        if (!silent) showError(`Voices fetch note: ${err.message}. Showing built-in catalog.`);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    // Studio Speech Blocks
+    function renderSpeechBlocks() {
+      const container = document.getElementById("blocksContainer");
+      container.innerHTML = "";
+
+      speechBlocks.forEach((block, idx) => {
+        const div = document.createElement("div");
+        div.className = "speech-block";
+
+        const hasVoice = availableVoices.some(v => v.id === block.voice);
+        const voiceOptions = [
+          !hasVoice && block.voice
+            ? `<option value="${escapeHtml(block.voice)}" selected>${escapeHtml(block.voice)} (Selected)</option>`
+            : "",
+          ...availableVoices.map(v =>
+            `<option value="${escapeHtml(v.id)}" ${v.id === block.voice ? "selected" : ""}>${escapeHtml(v.name)} (${v.type === "CUSTOM" ? "Custom" : "Studio"})</option>`
+          )
+        ].join("");
+
+        const tagChips = EXPRESSION_TAGS.map((tag, tagIdx) =>
+          `<button type="button" class="tag-chip" onclick="insertTag(${idx}, ${tagIdx})">${escapeHtml(tag)}</button>`
+        ).join("");
+
+        div.innerHTML = `
+          <div class="block-top">
+            <input type="text" value="${escapeHtml(block.speaker)}" placeholder="Speaker Name" oninput="updateBlock(${idx}, 'speaker', this.value)" />
+            <select onchange="updateBlock(${idx}, 'voice', this.value)">${voiceOptions}</select>
+            ${speechBlocks.length > 1
+              ? `<button type="button" class="btn btn-danger btn-xs" onclick="removeSpeechBlock(${idx})" aria-label="Remove speaker block">✕</button>`
+              : `<span class="turn-pill">Turn ${idx + 1}</span>`}
+          </div>
+          <input type="text" class="style-input" value="${escapeHtml(block.style)}" placeholder="Delivery style (e.g., whispering urgently, cheerful)" oninput="updateBlock(${idx}, 'style', this.value)" />
+          <div class="tag-scroller">${tagChips}</div>
+          <textarea id="textarea-${idx}" class="transcript-area" placeholder="Type verbatim transcript to speak..." oninput="updateBlock(${idx}, 'text', this.value)">${escapeHtml(block.text)}</textarea>
+        `;
+
+        container.appendChild(div);
+      });
+
+      updateTargetSpeakerDropdown();
+    }
+
+    function updateBlock(idx, field, value) {
+      if (speechBlocks[idx]) speechBlocks[idx][field] = value;
+    }
+
+    function addSpeechBlock() {
+      const nextNum = speechBlocks.length + 1;
+      speechBlocks.push({
+        speaker: `Speaker ${nextNum}`,
+        voice: nextNum % 2 === 0 ? "Puck" : "Kore",
+        style: "Calm and conversational",
+        text: "Sounds great! <short pause> Let's get started."
+      });
+      renderSpeechBlocks();
+    }
+
+    function loadSampleDialogue() {
+      speechBlocks = [
+        {
+          speaker: "Maya",
+          voice: "Kore",
+          style: "Warm, curious, and conversational",
+          text: "Wait a second... <short pause> did you just hear how natural this new voice model sounds?"
+        },
+        {
+          speaker: "Dev",
+          voice: "Puck",
+          style: "Upbeat and excited",
+          text: "<laugh> Right? Putting the style notes outside the transcript keeps every single line crystal clear!"
+        }
+      ];
+      renderSpeechBlocks();
+      if (currentInputMode === "json") syncJsonFromBlocks();
+      showToast("Loaded 2-speaker demo");
+    }
+
+    function removeSpeechBlock(idx) {
+      if (speechBlocks.length <= 1) return;
+      speechBlocks.splice(idx, 1);
+      renderSpeechBlocks();
+    }
+
+    function insertTag(idx, tagIdx) {
+      const tag = EXPRESSION_TAGS[tagIdx];
+      const ta = document.getElementById(`textarea-${idx}`);
+      if (!ta || !tag) return;
+      const start = ta.selectionStart ?? ta.value.length;
+      const end = ta.selectionEnd ?? ta.value.length;
+      const before = ta.value.substring(0, start);
+      const after = ta.value.substring(end);
+      const padBefore = before && !/\s$/.test(before) ? " " : "";
+      const padAfter = after && !/^\s/.test(after) ? " " : " ";
+      const updated = `${before}${padBefore}${tag}${padAfter}${after}`;
+      ta.value = updated;
+      speechBlocks[idx].text = updated;
+      const nextPos = (before + padBefore + tag + padAfter).length;
+      ta.focus();
+      try { ta.setSelectionRange(nextPos, nextPos); } catch (_) {}
+    }
+
+    function buildRequestPayload() {
+      return buildGeminiPayloadFromTurns(speechBlocks);
+    }
+
+    function syncJsonFromBlocks() {
+      document.getElementById("rawJsonInput").value = JSON.stringify(buildRequestPayload(), null, 2);
+      inspectRawJsonNow();
+    }
+
+    function formatRawJson() {
+      showError("");
+      try {
+        const parsed = parseFlexibleJson(document.getElementById("rawJsonInput").value);
+        document.getElementById("rawJsonInput").value = JSON.stringify(parsed, null, 2);
+        inspectRawJsonNow();
+        showToast("JSON formatted");
+      } catch (e) {
+        showError("Invalid JSON: " + e.message);
+      }
+    }
+
+    function copyCurrentPayload() {
+      try {
+        if (currentInputMode === "json") {
+          const parsed = parseFlexibleJson(document.getElementById("rawJsonInput").value);
+          const plan = extractTtsPlanFromAnyJson(parsed);
+          copyText(JSON.stringify(plan.payload, null, 2), plan.kind === "native" ? "JSON copied!" : "Converted Gemini JSON copied!");
+        } else {
+          copyText(JSON.stringify(buildRequestPayload(), null, 2), "JSON copied!");
+        }
+      } catch (_) {
+        copyText(
+          currentInputMode === "json"
+            ? document.getElementById("rawJsonInput").value
+            : JSON.stringify(buildRequestPayload(), null, 2),
+          "Raw text copied!"
+        );
+      }
+    }
+
+    async function generateSpeech() {
+      showError("");
+      const key = getApiKey();
+      if (!key) {
+        switchTab("settings");
+        showError("Please enter your Gemini API key in Settings first.");
+        return;
+      }
+
+      const model = document.getElementById("modelSelect").value;
+      const btn = document.getElementById("generateBtn");
+      const badge = document.getElementById("audioMeta");
+
+      let payload;
+      let autoNote = "";
+      try {
+        if (currentInputMode === "json") {
+          const parsed = parseFlexibleJson(document.getElementById("rawJsonInput").value);
+          const plan = extractTtsPlanFromAnyJson(parsed);
+          payload = plan.payload;
+          inspectRawJsonNow();
+          if (plan.kind !== "native") {
+            autoNote = `Auto-converted (${plan.sourceLabel})`;
+          }
+        } else {
+          payload = buildRequestPayload();
+        }
+      } catch (e) {
+        showError("Invalid JSON input: " + e.message);
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "⏳ Synthesizing Audio...";
+      badge.textContent = "Generating...";
+      badge.classList.remove("ok");
+
+      try {
+        const res = await fetch(`${getBaseUrl()}/models/${encodeURIComponent(model)}:generateContent`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": key
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+
+        const parts = data.candidates?.[0]?.content?.parts || [];
+        const audioPart = parts.find(p => p.inlineData && p.inlineData.data);
+        if (!audioPart) {
+          throw new Error("No audio returned by model. Check your model selection and payload.");
+        }
+
+        const mimeType = audioPart.inlineData.mimeType || "audio/wav";
+        const audioBlob = base64ToPlayableWavBlob(audioPart.inlineData.data, mimeType);
+
+        if (lastAudioBlobUrl) URL.revokeObjectURL(lastAudioBlobUrl);
+        lastAudioBlobUrl = URL.createObjectURL(audioBlob);
+        lastAudioFilename = `${model}-${Date.now()}.wav`;
+
+        const player = document.getElementById("audioPlayer");
+        player.src = lastAudioBlobUrl;
+        player.play().catch(() => {});
+
+        document.getElementById("downloadBtn").disabled = false;
+        badge.textContent = `${mimeType.split(";")[0]} · Ready`;
+        badge.classList.add("ok");
+        showToast(autoNote ? `Audio ready · ${autoNote}` : "Audio ready!");
+      } catch (err) {
+        showError(`Generation failed: ${err.message}`);
+        badge.textContent = "Error";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "▶ Generate Speech Audio";
+      }
+    }
+
+    // Audio Helpers
+    function decodeMulawSample(u) {
+      u = (~u) & 0xff;
+      const sign = u & 0x80;
+      const exp = (u >> 4) & 0x07;
+      const mant = u & 0x0f;
+      let sample = ((mant << 3) + 0x84) << exp;
+      sample -= 0x84;
+      return sign ? -sample : sample;
+    }
+
+    function decodeAlawSample(a) {
+      a ^= 0x55;
+      const sign = a & 0x80;
+      const exp = (a >> 4) & 0x07;
+      const mant = a & 0x0f;
+      const sample = exp === 0
+        ? (mant << 4) + 8
+        : ((mant << 4) + 0x108) << (exp - 1);
+      return sign ? sample : -sample;
+    }
+
+    function wrapPcmBytesAsWav(pcmBytes, sampleRate) {
+      const numChannels = 1;
+      const bitsPerSample = 16;
+      const byteRate = sampleRate * numChannels * (bitsPerSample / 8);
+      const blockAlign = numChannels * (bitsPerSample / 8);
+      const wavBuffer = new ArrayBuffer(44 + pcmBytes.length);
+      const view = new DataView(wavBuffer);
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+      writeStr(0, "RIFF");
+      view.setUint32(4, 36 + pcmBytes.length, true);
+      writeStr(8, "WAVE");
+      writeStr(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, byteRate, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, bitsPerSample, true);
+      writeStr(36, "data");
+      view.setUint32(40, pcmBytes.length, true);
+      new Uint8Array(wavBuffer, 44).set(pcmBytes);
+      return new Blob([wavBuffer], { type: "audio/wav" });
+    }
+
+    function base64ToPlayableWavBlob(base64, mimeType) {
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+
+      const hasRiff = bytes.length >= 12 &&
+        bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46;
+      if (hasRiff || /wav/i.test(mimeType)) {
+        return new Blob([bytes], { type: "audio/wav" });
+      }
+
+      const rateMatch = String(mimeType || "").match(/rate=(\d+)/i);
+
+      if (/mulaw/i.test(mimeType)) {
+        const pcm16 = new Int16Array(bytes.length);
+        for (let i = 0; i < bytes.length; i++) pcm16[i] = decodeMulawSample(bytes[i]);
+        return wrapPcmBytesAsWav(new Uint8Array(pcm16.buffer), rateMatch ? parseInt(rateMatch[1], 10) : 8000);
+      }
+
+      if (/alaw/i.test(mimeType)) {
+        const pcm16 = new Int16Array(bytes.length);
+        for (let i = 0; i < bytes.length; i++) pcm16[i] = decodeAlawSample(bytes[i]);
+        return wrapPcmBytesAsWav(new Uint8Array(pcm16.buffer), rateMatch ? parseInt(rateMatch[1], 10) : 8000);
+      }
+
+      return wrapPcmBytesAsWav(bytes, rateMatch ? parseInt(rateMatch[1], 10) : 24000);
+    }
+
+    function downloadAudio() {
+      if (!lastAudioBlobUrl) return;
+      const a = document.createElement("a");
+      a.href = lastAudioBlobUrl;
+      a.download = lastAudioFilename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    function playPreviewBlob(blob) {
+      if (previewAudio) {
+        previewAudio.pause();
+        previewAudio = null;
+      }
+      if (previewAudioUrl) URL.revokeObjectURL(previewAudioUrl);
+      previewAudioUrl = URL.createObjectURL(blob);
+      previewAudio = new Audio(previewAudioUrl);
+      previewAudio.play().catch(() => {});
+    }
+
+    // Voices Tab
+    function updateTargetSpeakerDropdown() {
+      const sel = document.getElementById("targetSpeakerSelect");
+      const prev = sel.value;
+      sel.innerHTML = speechBlocks.map((b, idx) =>
+        `<option value="${idx}">${escapeHtml(b.speaker || `Block ${idx + 1}`)} (Turn ${idx + 1})</option>`
+      ).join("");
+      if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+    }
+
+    function renderVoiceList() {
+      const query = document.getElementById("voiceSearch").value.toLowerCase();
+      const typeFilter = document.getElementById("voiceTypeFilter").value;
+      const container = document.getElementById("voiceList");
+
+      filteredVoices = availableVoices.filter(v => {
+        const matchesType = typeFilter === "ALL" || v.type === typeFilter;
+        const matchesQuery =
+          v.name.toLowerCase().includes(query) ||
+          v.id.toLowerCase().includes(query) ||
+          v.desc.toLowerCase().includes(query);
+        return matchesType && matchesQuery;
+      });
+
+      document.getElementById("voiceCount").textContent = filteredVoices.length;
+
+      if (filteredVoices.length === 0) {
+        container.innerHTML = `<div class="empty-state">No voices match your filter.</div>`;
+        return;
+      }
+
+      const activeIds = new Set(speechBlocks.map(b => b.voice));
+      container.innerHTML = filteredVoices.map((v, i) => `
+        <div class="voice-item ${activeIds.has(v.id) ? "selected" : ""}">
+          <div class="voice-meta">
+            <h4>
+              <span>${escapeHtml(v.name)}</span>
+              <span class="badge ${v.type === "CUSTOM" ? "custom" : ""}">${v.type === "CUSTOM" ? "Custom" : "Prebuilt"}</span>
+            </h4>
+            <p>${escapeHtml(v.desc)}</p>
+          </div>
+          <div class="voice-actions">
+            <button type="button" class="btn btn-xs" onclick="copyVoiceIdByIdx(${i})" title="Copy voice ID">ID</button>
+            <button type="button" class="btn btn-xs" onclick="previewVoiceByIdx(${i})" title="Preview voice">▶</button>
+            ${v.type === "CUSTOM" && v.id.startsWith("voice_")
+              ? `<button type="button" class="btn btn-danger btn-xs" onclick="deleteVoiceByIdx(${i})" title="Delete custom voice">🗑</button>`
+              : ""}
+            <button type="button" class="btn btn-primary btn-xs" onclick="assignVoiceByIdx(${i})">Use</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function copyVoiceIdByIdx(i) {
+      const v = filteredVoices[i];
+      if (v) copyText(v.id, `Copied: ${v.id}`);
+    }
+
+    function assignVoiceByIdx(i) {
+      const v = filteredVoices[i];
+      if (!v) return;
+      const targetIdx = parseInt(document.getElementById("targetSpeakerSelect").value || "0", 10);
+      if (speechBlocks[targetIdx]) speechBlocks[targetIdx].voice = v.id;
+      renderSpeechBlocks();
+      renderVoiceList();
+      showToast(`Assigned ${v.name}`);
+      switchTab("studio");
+    }
+
+    async function previewVoiceByIdx(i) {
+      const v = filteredVoices[i];
+      if (!v) return;
+      const key = getApiKey();
+      if (!key) {
+        switchTab("settings");
+        showError("Enter your API key in Settings to preview voices.");
+        return;
+      }
+      showError("");
+      const model = document.getElementById("modelSelect").value;
+      showToast(`Previewing ${v.name}...`);
+
+      try {
+        const res = await fetch(`${getBaseUrl()}/models/${encodeURIComponent(model)}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: `Hi! I am ${v.name}. Ready whenever you are.` }] }],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: { voiceConfig: buildVoiceConfig(v.id, model) }
+            }
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+        const audioPart = data.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data);
+        if (audioPart) {
+          playPreviewBlob(base64ToPlayableWavBlob(audioPart.inlineData.data, audioPart.inlineData.mimeType || "audio/wav"));
+        }
+      } catch (err) {
+        showError(`Preview error: ${err.message}`);
+      }
+    }
+
+    async function deleteVoiceByIdx(i) {
+      const v = filteredVoices[i];
+      if (!v || !v.id.startsWith("voice_")) return;
+      const key = getApiKey();
+      if (!key) return showError("Enter your API key in Settings first.");
+      if (!confirm(`Delete custom voice "${v.name}" (${v.id}) from your project?`)) return;
+
+      showError("");
+      try {
+        const res = await fetch(`${getBaseUrl()}/voices/${encodeURIComponent(v.id)}`, {
+          method: "DELETE",
+          headers: { "x-goog-api-key": key }
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error?.message || `HTTP ${res.status}`);
+        }
+        availableVoices = availableVoices.filter(item => item.id !== v.id);
+        renderVoiceList();
+        renderSpeechBlocks();
+        showToast("Custom voice deleted");
+      } catch (err) {
+        showError(`Delete failed: ${err.message}`);
+      }
+    }
+  </script>
+</body>
+</html>
